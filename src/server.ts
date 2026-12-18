@@ -44,6 +44,21 @@ const main = async () => {
 		sendDueReminders().catch(console.error);
 	});
 	startReminderScheduler();
+	startKeepAlive();
+};
+
+/**
+ * Render's free plan sleeps a service after 15 minutes without inbound HTTP
+ * traffic; the WhatsApp socket is outbound, so it doesn't count. Pinging our own
+ * public URL goes through Render's proxy and keeps the instance awake.
+ */
+const startKeepAlive = () => {
+	const url = process.env.KEEP_ALIVE_URL || process.env.RENDER_EXTERNAL_URL;
+	if (!url) return;
+	setInterval(() => {
+		fetch(url).catch(err => console.error('Keep-alive ping failed', err.message));
+	}, 10 * 60 * 1000);
+	console.log(`Keep-alive pinging ${url} every 10 minutes`);
 };
 
 main().catch(err => {
