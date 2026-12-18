@@ -107,6 +107,11 @@ export const startWhatsApp = async (onText: (m: IncomingText) => Promise<void>, 
 		if (connection === 'close') {
 			status = 'disconnected';
 			const code = (lastDisconnect?.error as { output?: { statusCode?: number } } | undefined)?.output?.statusCode;
+			if (code === DisconnectReason.connectionReplaced) {
+				// Another instance (e.g. a newer deploy) took over this session; don't fight it.
+				console.log('WhatsApp session was taken over by another instance. Not reconnecting.');
+				return;
+			}
 			if (code === DisconnectReason.loggedOut) {
 				console.log('WhatsApp session was logged out. Clearing it; scan a new QR to relink.');
 				await clear();
