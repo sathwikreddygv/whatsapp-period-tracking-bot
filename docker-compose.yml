@@ -17,7 +17,7 @@ services:
     env_file:
       - .env
     environment:
-      - MONGODB_URL=mongodb://mongo_db:27017
+      - MONGODB_URL=mongodb://mongo_db:27017/test
     depends_on:
       - mongo_db
 

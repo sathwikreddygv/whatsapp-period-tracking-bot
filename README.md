@@ -13,50 +13,37 @@ This repository contains the source code for a WhatsApp bot designed to help use
 * **Reminders**: Sends reminders to users before their next period is expected.
 
 ### Setup
-To set up the WhatsApp Period Tracking Bot, follow these steps:
-1. Clone the repository:  
+The bot uses [Baileys](https://github.com/WhiskeySockets/Baileys), a free open-source library that links a WhatsApp account as a "linked device" (like WhatsApp Web). No paid WhatsApp API is needed. Use a spare number if you can: Baileys is unofficial, so WhatsApp could restrict a number that behaves like spam.
+
+1. Clone the repository:
 ```
   git clone https://github.com/sathwikreddygv/whatsapp-period-tracking-bot.git
 ```
-2. Create Green Api Account and setup a developer instance for Whatsapp APIs
-* Visit <a href="https://console.green-api.com" target="_blank">Green Api Console</a>
-* Copy ID_INSTANCE and API_TOKEN_INSTANCE from <a href="https://console.green-api.com/instanceList" target="_blank">Green Api Instances</a>
+2. Create a `.env` file (see `.env.example`):
+```
+  MONGODB_URL="mongodb+srv://<user>:<password>@<cluster>/test"
+```
+3. Install, build and run (Node 20+):
+```
+  npm install
+  npm run dev
+```
+   Or with Docker (runs MongoDB too): `docker compose up`
 
-3. Configure environment variables:
-* Create a .env file in the root directory.
-* Add the following variables:
-```
-  ID_INSTANCE=<YOUR_ID_INSTANCE>
-  API_TOKEN_INSTANCE=<YOUR_API_TOKEN_INSTANCE>
-  MONGODB_URL="mongodb://localhost:27017"
-```
-4. Run Docker Compose:
-```
-  docker compose up
-```
-Now you should see 2 docker container running (one for the Node app and the other for Mongodb)  
-    
-5. Setup cron job for reminders  
-Create a ```script.sh``` file in root with the following commands inside the file
-```
-tsc
-node dist/cron_jobs/reminder.js
-```
-Run the following command
-```
-crontab -e 
-```
-Set the cron to run at 5.30am every morning
-```
-30 5 * * * /home/ubuntu/script.sh > output.txt
-```
+4. Link the bot's WhatsApp account: scan the QR printed in the logs (or open `http://localhost:4000/qr`) from WhatsApp → **Linked devices** → **Link a device**. To use a pairing code instead, set `WHATSAPP_PAIRING_NUMBER` and pick "Link with phone number instead".
 
-### Usage 
-* Ping "Hi" to the Whatsapp number used in Green Api account from a different Whatsapp account
-* You should be able to see replies from the bot
-* Set your period Date (Custom date is also supported)
-* Ping "Hi" anytime to know your last period date
-* If your cron is running, you will receive reminders everyday starting from 26 days after your last period date (you can update the date meanwhile)
+The session is stored in MongoDB (`whatsapp_auth` collection), so you only scan once, even across restarts and redeploys.
+
+Reminders run inside the same process; no separate cron job is needed. Once a day (after `REMINDER_HOUR`, default 9am `Asia/Kolkata`) each user gets one reminder from 26 to 36 days after their last period.
+
+### Hosting
+The bot needs one always-on Node process; it keeps an outbound connection to WhatsApp, so no public webhook is required. `GET /` is a health check you can point an uptime pinger at.
+
+### Usage
+* Send "Hi" to the bot's WhatsApp number from a different WhatsApp account
+* Reply "Got my period", then "Today", "Yesterday" or a date (YYYY-MM-DD)
+* Send "Hi" anytime to see your last period date
+* You'll get a daily reminder from 26 days after your last period date until you update it
 
 ### Contributing
 Contributions to the WhatsApp Period Tracking Bot are welcome! To contribute:
